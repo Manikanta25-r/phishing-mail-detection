@@ -1,18 +1,23 @@
 from pathlib import Path
-from flask import Flask, render_template, request, send_file, flash, redirect, url_for
-from email_analyzer.email_reader import read_uploaded_email
+import os
+
+from flask import Flask, flash, redirect, render_template, request, send_file, url_for
+
 from email_analyzer.detector import analyze_email
+from email_analyzer.email_reader import read_uploaded_email
 from email_analyzer.report_generator import create_csv_report
 
-app = Flask(__name__)
-app.secret_key = "change-this-development-key"
-
-UPLOAD_FOLDER = Path("uploads")
-REPORT_FOLDER = Path("reports")
-UPLOAD_FOLDER.mkdir(exist_ok=True)
+BASE_DIR = Path(__file__).resolve().parent
+REPORT_FOLDER = BASE_DIR / "reports"
 REPORT_FOLDER.mkdir(exist_ok=True)
 
-# Results stay available while the application is running.
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get(
+    "FLASK_SECRET_KEY", "local-development-key-change-before-deployment"
+)
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB total request limit
+
+# Simple in-memory storage for this learning project. Results reset when the app restarts.
 analysis_results = []
 
 
@@ -33,15 +38,17 @@ def index():
 
             suffix = Path(uploaded_file.filename).suffix.lower()
             if suffix not in {".eml", ".txt"}:
-                flash(f"Skipped {uploaded_file.filename}: only .eml and .txt files are supported.")
+                flash(
+                    f"Skipped {Path(uploaded_file.filename).name}: "
+                    "only .eml and .txt files are supported."
+                )
                 continue
 
             try:
                 email_data = read_uploaded_email(uploaded_file, suffix)
-                result = analyze_email(email_data)
-                new_results.append(result)
+                new_results.append(analyze_email(email_data))
             except Exception as error:
-                flash(f"Could not read {uploaded_file.filename}: {error}")
+                flash(f"Could not read {Path(uploaded_file.filename).name}: {error}")
 
         analysis_results = new_results
         if new_results:
@@ -65,7 +72,12 @@ def download_report():
 
     report_path = REPORT_FOLDER / "email_analysis_report.csv"
     create_csv_report(analysis_results, report_path)
-    return send_file(report_path, as_attachment=True, download_name="email_analysis_report.csv")
+    return send_file(
+        report_path,
+        as_attachment=True,
+        download_name="email_analysis_report.csv",
+        mimetype="text/csv",
+    )
 
 
 @app.route("/clear")
@@ -77,4 +89,5 @@ def clear_results():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug mode is disabled by default. Keep this learning server local.
+    app.run(host="127.0.0.1", port=5000, debug=False)
