@@ -8,7 +8,7 @@ SUSPICIOUS_KEYWORDS = [
     "claim your prize", "update your details", "confirm your identity",
 ]
 
-URL_PATTERN = re.compile(r"https?://[^\s<>'"]+", re.IGNORECASE)
+URL_PATTERN = re.compile(r"""https?://[^\s<>'"]+""", re.IGNORECASE)
 
 
 def find_urls(text):
