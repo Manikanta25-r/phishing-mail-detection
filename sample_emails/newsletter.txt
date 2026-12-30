@@ -1,0 +1,10 @@
+From: newsletter@example.com
+To: user@example.com
+Subject: Weekly Newsletter
+Date: Mon, 28 Dec 2026 12:00:00 +0000
+
+Hello,
+
+Here is your weekly newsletter.
+
+Have a great day!
