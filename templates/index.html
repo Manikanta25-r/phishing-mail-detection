@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Mail Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="top">
+        <div>
+            <p class="eyebrow">PYTHON EMAIL SECURITY PROJECT</p>
+            <h1>Phishing Mail Detection</h1>
+            <p class="subtitle">Upload email files and review simple, explainable warning signs.</p>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <section class="messages">
+                    {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        <section class="panel upload-panel">
+            <h2>Analyze emails</h2>
+            <p>Choose one or more <strong>.eml</strong> or <strong>.txt</strong> files.</p>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="file" name="email_files" accept=".eml,.txt" multiple required>
+                <button type="submit">Analyze selected emails</button>
+            </form>
+            <p class="hint">This tool analyzes files you select. It does not connect to or send anything to your inbox.</p>
+        </section>
+
+        <section class="stats">
+            <div class="stat"><span>Total analyzed</span><strong>{{ counts.total }}</strong></div>
+            <div class="stat green"><span>Legitimate</span><strong>{{ counts.legitimate }}</strong></div>
+            <div class="stat red"><span>Suspicious</span><strong>{{ counts.suspicious }}</strong></div>
+            <div class="stat brown"><span>Inconclusive</span><strong>{{ counts.inconclusive }}</strong></div>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div><h2>Analysis results</h2><p>Each result includes the warning signs used by the rules.</p></div>
+                {% if results %}
+                <div class="actions">
+                    <a class="button secondary" href="{{ url_for('download_report') }}">Download CSV report</a>
+                    <a class="button clear" href="{{ url_for('clear_results') }}">Clear results</a>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if results %}
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>File</th><th>Sender</th><th>Subject</th><th>Result</th><th>Reasons</th></tr></thead>
+                        <tbody>
+                        {% for item in results %}
+                            <tr>
+                                <td>{{ item.file }}</td>
+                                <td>{{ item.sender }}</td>
+                                <td>{{ item.subject }}</td>
+                                <td><span class="status {{ item.status|lower }}">{{ item.status }}</span></td>
+                                <td>
+                                    {% for reason in item.reasons %}<p class="reason">{{ reason }}</p>{% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty">
+                    <h3>No emails analyzed yet</h3>
+                    <p>Upload sample emails above to see the results here.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <footer>Educational prototype · Rule-based results can be wrong. Always verify suspicious messages independently.</footer>
+    </main>
+</body>
+</html>
